@@ -1,0 +1,5 @@
+# 10-bosqich uchun qo'shimcha paketlar
+# requirements.txt ga qo'shing
+
+psutil==6.0.0          # Tizim resurslari (CPU, RAM, disk)
+# loguru, sentry-sdk allaqachon requirements.txt da bor
