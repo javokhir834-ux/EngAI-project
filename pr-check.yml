@@ -1,0 +1,83 @@
+name: EngAI — PR Tekshiruvi
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+
+  # ── PR sarlavhasini tekshirish ────────────────────
+  pr-title:
+    name: 📝 PR Sarlavha Tekshiruvi
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Conventional commits format
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            test
+            chore
+            perf
+          requireScope: false
+
+  # ── O'zgargan fayllar bo'yicha tezkor test ────────
+  smart-test:
+    name: 🧪 O'zgargan Fayllar Testi
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 🔍 O'zgargan fayllarni aniqlash
+        id: changed
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD | grep "^src/" | tr '\n' ' ')
+          echo "files=$CHANGED" >> $GITHUB_OUTPUT
+          echo "O'zgargan: $CHANGED"
+
+      - name: 🧪 Barcha testlar
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./pr_test.db
+          JWT_SECRET_KEY: pr-test-key
+          ANTHROPIC_API_KEY: test-placeholder
+        run: pytest tests/ -v --tb=short -q
+
+  # ── Coverage tekshiruvi ───────────────────────────
+  coverage-check:
+    name: 📊 Coverage ≥ 70%
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 📊 Coverage hisoblash
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./cov_test.db
+          JWT_SECRET_KEY: cov-test-key
+          ANTHROPIC_API_KEY: test-placeholder
+        run: |
+          pytest tests/ --cov=src --cov-report=term-missing --cov-fail-under=70 -q

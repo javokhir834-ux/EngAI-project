@@ -1,0 +1,55 @@
+# EngAI — Pre-commit hooks
+# O'rnatish: pre-commit install
+# Qo'lda ishga tushirish: pre-commit run --all-files
+
+repos:
+
+  # ── Umumiy tekshiruvlar ───────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace        # Oxirdagi bo'shliqlar
+      - id: end-of-file-fixer         # Fayl oxirida yangi qator
+      - id: check-yaml                # YAML sintaksis
+      - id: check-json                # JSON sintaksis
+      - id: check-toml                # TOML sintaksis
+      - id: check-merge-conflict      # Merge konflikt belgilari
+      - id: check-added-large-files   # Katta fayllar (> 1MB)
+        args: ["--maxkb=1000"]
+      - id: detect-private-key        # Maxfiy kalitlar
+
+  # ── Python formatlash ─────────────────────────────
+  - repo: https://github.com/psf/black
+    rev: 24.4.2
+    hooks:
+      - id: black
+        language_version: python3.11
+        args: ["--line-length=88"]
+
+  # ── Import tartiblash ─────────────────────────────
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ["--profile=black"]
+
+  # ── Linting ───────────────────────────────────────
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.1.0
+    hooks:
+      - id: flake8
+        args: ["--max-line-length=88", "--extend-ignore=E203,W503"]
+        exclude: migrations/
+
+  # ── Xavfsizlik: maxfiy kalitlar ───────────────────
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+
+  # ── Commit xabar formati ──────────────────────────
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v3.27.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]

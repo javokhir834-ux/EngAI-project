@@ -1,0 +1,74 @@
+name: EngAI — Xavfsizlik Tekshiruvi
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"    # Har dushanba 06:00 da
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+
+  # ── Python kutubxona zaifliklarini tekshirish ─────
+  python-security:
+    name: 🔒 Python Security (Safety)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 📦 Safety o'rnatish
+        run: pip install safety bandit
+
+      - name: 🔍 CVE tekshiruvi (Safety)
+        run: safety check -r requirements.txt --json || true
+
+      - name: 🔍 Kod xavfsizligi (Bandit)
+        run: |
+          bandit -r src/ -f json -o bandit-report.json || true
+          bandit -r src/ -ll   # Faqat yuqori darajali xatolar
+
+      - name: 📊 Bandit hisobotini saqlash
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bandit-report
+          path: bandit-report.json
+
+  # ── Docker image zaifliklarini tekshirish ─────────
+  docker-security:
+    name: 🐳 Docker Security (Trivy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 🔨 Image qurish
+        run: docker build -t engai-backend:scan .
+
+      - name: 🔍 Trivy scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: engai-backend:scan
+          format: table
+          exit-code: "0"           # Xato topsada davom etsin
+          severity: HIGH,CRITICAL
+
+  # ── Secrets tekshiruvi ────────────────────────────
+  secrets-check:
+    name: 🔑 Secrets Scan (Gitleaks)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 🔍 Gitleaks — maxfiy kalitlar tekshiruvi
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

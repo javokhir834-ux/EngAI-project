@@ -1,0 +1,1 @@
+name: EngAI — Xavfsizlik`non:`n  push:`n    branches: [main]`njobs:`n  secrets-check:`n    name: ?? Secrets Scan`n    runs-on: ubuntu-latest`n    steps:`n      - uses: actions/checkout@v4`n        with:`n          fetch-depth: 0`n      - name: ?? Gitleaks`n        uses: gitleaks/gitleaks-action@v2`n        env:`n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,54 @@
+# EngAI — Docker ignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+*.egg-info/
+
+# Virtual muhit
+.venv/
+venv/
+
+# Muhit fayllari (maxfiy!)
+.env
+.env.local
+*.env
+
+# Ma'lumotlar bazasi
+*.db
+*.sqlite
+
+# Loglar
+logs/
+*.log
+
+# Yuklab olingan fayllar
+uploads/
+temp/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Git
+.git/
+.gitignore
+
+# Hujjatlar
+docs/
+*.md
+README*
+
+# Testlar (production da kerak emas)
+tests/
+test_*.py

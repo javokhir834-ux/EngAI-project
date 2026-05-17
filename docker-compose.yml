@@ -1,0 +1,116 @@
+# EngAI — Docker Compose (Development)
+# Ishga tushirish: docker compose up --build
+
+services:
+
+# ── Backend (FastAPI) ─────────────────────────────
+backend:
+  build:
+    context: .
+    dockerfile: Dockerfile
+  container_name: engai-backend
+  restart: unless-stopped
+  ports:
+    - "8000:8000"
+  environment:
+    - APP_ENV=development
+    - DEBUG=true
+    - DATABASE_URL=postgresql+asyncpg://engai:engai_pass@postgres:5432/engai_db
+    - REDIS_URL=redis://redis:6379/0
+    - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-change-in-prod}
+    - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+  volumes:
+    - ./src:/app/src          # Hot reload uchun
+    - engai_uploads:/app/uploads
+    - engai_logs:/app/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  command: >
+    python -m uvicorn src.main:app
+    --host 0.0.0.0
+    --port 8000
+    --reload
+    --log-level info
+  networks:
+    - engai-net
+
+  # ── Frontend (React + Vite dev server) ───────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: engai-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - engai-net
+
+  # ── PostgreSQL ────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: engai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: engai_db
+      POSTGRES_USER: engai
+      POSTGRES_PASSWORD: engai_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - engai_postgres:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U engai -d engai_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - engai-net
+
+  # ── Redis ─────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: engai-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - engai_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - engai-net
+
+  # ── Adminer (DB GUI) ──────────────────────────────
+  adminer:
+    image: adminer:latest
+    container_name: engai-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - engai-net
+
+# ── Volumes ───────────────────────────────────────────
+volumes:
+  engai_postgres:
+  engai_redis:
+  engai_uploads:
+  engai_logs:
+
+# ── Network ───────────────────────────────────────────
+networks:
+  engai-net:
+    driver: bridge
